@@ -27,6 +27,8 @@ Typical usage::
 
 from .cell import Cell, parse_cell_data
 from .font import FontManager, auto_detect_chinese_font
+from .layout import Layout, compute_layout
+from .renderer import render_table
 from .style import CellStyle, TableStyle, ColorType
 from .table import PilTable
 
@@ -35,8 +37,11 @@ __all__ = [
     "Cell",
     "CellStyle",
     "TableStyle",
+    "Layout",
     "FontManager",
     "auto_detect_chinese_font",
     "parse_cell_data",
+    "compute_layout",
+    "render_table",
     "ColorType",
 ]

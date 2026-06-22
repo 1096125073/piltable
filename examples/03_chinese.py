@@ -1,4 +1,4 @@
-"""03_chinese — 中文表格：复杂表头 + colspan/rowspan."""
+"""03_chinese — 中文表格：复杂表头 + colspan/rowspan (成绩单示例)."""
 
 import sys
 import os
@@ -11,25 +11,22 @@ font = auto_detect_chinese_font()
 assert font is not None, "No Chinese font found!"
 print(f"Using font: {font}")
 
-# 课程表
+# README 中的成绩单案例
 data = [
-    [("课程表", 1, 5)],
-    ["时间", ("周一", 1, 2), None, ("周三", 1, 2), None],
-    [None, "上午", "下午", "上午", "下午"],
-    [("上午\n8:00-12:00", 2, 1), "数学", "英语", "语文", "物理"],
-    [None, "英语", "体育", "数学", "化学"],
-    [("下午\n14:00-18:00", 2, 1), "物理", "语文", "英语", "数学"],
-    [None, "体育", "数学", "物理", "语文"],
+    [("成绩单", 1, 5)],
+    ["姓名", ("第一学期", 1, 2), None, ("第二学期", 1, 2), None],
+    [None, "语文", "数学", "语文", "数学"],
+    [("张三", 2, 1), 92, 88, 85, 90],
+    [None, 78, 95, 82, 87],
+    ["李四", 88, 76, 91, 84],
 ]
-
-header_style = CellStyle(bold=True, bg_color="#F5F5F5")
 
 img = (
     PilTable(data)
-    .set_col_widths([130, 70, 70, 70, 70])
+    .set_col_widths([80, 70, 70, 70, 70])
     .set_font(font, size=14)
-    .set_header_row(1, style=header_style)
-    .set_style(border_color="#333333", padding=6, text_align="center")
+    .set_header_row(2, style=CellStyle(bold=False, bg_color="#F0F0F0"))
+    .set_style(border_color="#333", padding=8, text_align="center")
     .render()
 )
 

@@ -46,10 +46,15 @@ def parse_cell_data(raw: Any) -> Cell:
     """Parse a raw cell value from user input into a Cell object.
 
     Accepted formats:
+      - Cell instance -> returned as-is
       - Plain value (str, int, float, etc.) -> Cell(value, 1, 1)
       - Tuple (value, rowspan, colspan) -> Cell with explicit spans
       - None -> placeholder Cell (occupied by a prior span)
     """
+    if isinstance(raw, Cell):
+        if not isinstance(raw.value, str):
+            raw.value = str(raw.value)
+        return raw
     if raw is None:
         return Cell(value="", rowspan=1, colspan=1, is_placeholder=True)
 
