@@ -17,7 +17,7 @@
 
 ```bash
 pip install pillow
-# 下载 pil_table/ 目录放到项目中使用即可（无需额外安装）
+# 下载 piltable/ 目录放到项目中使用即可（无需额外安装）
 ```
 
 或者本地安装：
@@ -30,7 +30,7 @@ pip install -e .
 ## 快速开始
 
 ```python
-from pil_table import PilTable, auto_detect_chinese_font
+from piltable import PilTable, auto_detect_chinese_font
 
 data = [
     ["姓名", "年龄", "城市", "分数"],
@@ -145,7 +145,7 @@ data = [
 ### 1. 基础表格
 
 ```python
-from pil_table import PilTable, CellStyle
+from piltable import PilTable, CellStyle
 
 data = [
     ["Name", "Age", "City", "Score"],
@@ -163,7 +163,7 @@ PilTable(data) \
 ### 2. 合并单元格
 
 ```python
-from pil_table import PilTable
+from piltable import PilTable
 
 data = [
     [("Project Report", 1, 4)],
@@ -182,7 +182,7 @@ PilTable(data) \
 ### 3. 中文表格（复杂表头）
 
 ```python
-from pil_table import PilTable, CellStyle, auto_detect_chinese_font
+from piltable import PilTable, CellStyle, auto_detect_chinese_font
 
 font = auto_detect_chinese_font()
 
@@ -206,7 +206,7 @@ PilTable(data) \
 ### 4. 自定义样式
 
 ```python
-from pil_table import PilTable, CellStyle
+from piltable import PilTable, CellStyle
 
 header_style = CellStyle(
     bold=True,
