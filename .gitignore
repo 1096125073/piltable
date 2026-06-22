@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Generated images
+*.png
+!examples/*.png
+!README.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# uv
+uv.lock
