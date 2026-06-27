@@ -6,6 +6,7 @@ from typing import Optional, Union
 
 from PIL import Image
 
+from .cell import Cell, parse_cell_data
 from .font import FontManager
 from .layout import Layout, compute_layout
 from .renderer import render_table
@@ -45,8 +46,10 @@ class PilTable:
     ):
         if not data or not data[0]:
             raise ValueError("Table data must be a non-empty 2D list.")
+        if any(not row for row in data):
+            raise ValueError("All rows in table data must be non-empty.")
 
-        self._data = data
+        self._data = [[parse_cell_data(item) for item in row] for row in data]
         self._style = style or TableStyle()
         self._col_widths = col_widths
         self._font_manager = FontManager()
@@ -95,6 +98,11 @@ class PilTable:
 
             table.set_style(border_color="gray", padding=8, text_align="center")
         """
+        cell_attrs = {k for k in dir(self._style.cell) if not k.startswith("_")}
+        table_attrs = {k for k in dir(self._style) if not k.startswith("_")}
+        unknown = [k for k in kwargs if k not in cell_attrs and k not in table_attrs]
+        if unknown:
+            raise ValueError(f"Unknown style attribute(s): {', '.join(unknown)}")
         for key in kwargs:
             if hasattr(self._style.cell, key):
                 setattr(self._style.cell, key, kwargs[key])
@@ -119,6 +127,39 @@ class PilTable:
         self._style.header_rows = rows
         if style is not None:
             self._style.header = style
+        self._rendered = None
+        return self
+
+    def set_cell_style(
+        self, row: int, col: int, **kwargs
+    ) -> "PilTable":
+        """Set style for the cell at ``(row, col)``.
+
+        Accepts the same keyword arguments as :class:`CellStyle`.
+        Chainable — returns ``self``.
+
+        Examples::
+
+            table.set_cell_style(0, 0, bg_color="yellow", text_color="red")
+            table.set_cell_style(2, 1, font_size=18, bold=True)
+        """
+        if row < 0 or col < 0:
+            raise ValueError(f"Cell indices must be non-negative, got ({row}, {col})")
+        try:
+            cell = self._data[row][col]
+        except IndexError:
+            max_row = len(self._data)
+            max_col = max(len(r) for r in self._data) if self._data else 0
+            raise IndexError(
+                f"Cell ({row}, {col}) is out of bounds for a "
+                f"{max_row}x{max_col} table"
+            ) from None
+        if cell.style is None:
+            cell.style = CellStyle(**kwargs)
+        else:
+            for k, v in kwargs.items():
+                if hasattr(cell.style, k):
+                    setattr(cell.style, k, v)
         self._rendered = None
         return self
 

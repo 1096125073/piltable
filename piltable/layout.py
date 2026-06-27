@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Optional
 
 from .cell import Cell, parse_cell_data
@@ -114,13 +115,6 @@ def _wrap_latin(
     return lines or [""]
 
 
-def _line_count(text: str, max_width: int, font_manager: FontManager, bold: bool) -> int:
-    """Return the number of lines text wraps into at *max_width*."""
-    if text == "":
-        return 1
-    return len(wrap_text(text, max_width, font_manager, bold))
-
-
 def compute_layout(
     data: list[list],
     col_widths: Optional[list[int]] = None,
@@ -140,12 +134,12 @@ def compute_layout(
     raw_rows = len(data)
     raw_cols = max(len(row) for row in data) if data else 0
 
-    # Parse cells
+    # Parse cells (skip re-parsing if already Cell objects, e.g. when called from PilTable)
     cells: list[list[Cell]] = []
     for r, row in enumerate(data):
         parsed_row: list[Cell] = []
         for c, raw in enumerate(row):
-            cell = parse_cell_data(raw)
+            cell = raw if isinstance(raw, Cell) else parse_cell_data(raw)
             cell.grid_row = r
             cell.grid_col = c
             parsed_row.append(cell)
@@ -168,7 +162,7 @@ def compute_layout(
             cell = cells[r][c]
             if cell.is_placeholder:
                 # Not covered by any prior span → standalone empty cell
-                cell.is_placeholder = False
+                cell = replace(cell, is_placeholder=False)
                 expanded[r][c] = cell
                 continue
 
@@ -189,11 +183,8 @@ def compute_layout(
                         )
                         expanded[r + dr][c + dc] = placeholder
 
-            # Put the actual cell at its origin
-            expanded[r][c] = cell
-            # Update the cell's own rowspan/colspan to what was actually allocated
-            cell.rowspan = rs
-            cell.colspan = cs
+            # Put the actual cell at its origin with truncated spans
+            expanded[r][c] = replace(cell, rowspan=rs, colspan=cs)
 
     # Step 3: Build the resolved grid (remove None gaps)
     num_rows = len(expanded)
@@ -241,7 +232,7 @@ def compute_layout(
     for r in range(num_rows):
         for c in range(num_cols):
             cell = resolved_cells[r][c]
-            if cell.is_placeholder and not _is_origin_cell(cell, r, c, resolved_cells):
+            if cell.is_placeholder:
                 continue
             # For spanned cells, the render area covers from origin to end of span
             end_row = min(r + cell.rowspan, num_rows) - 1
@@ -268,25 +259,6 @@ def compute_layout(
     return layout
 
 
-def _is_origin_cell(cell: Cell, r: int, c: int, grid: list[list[Cell]]) -> bool:
-    """Check if this is the origin cell of a span (the one that holds the value)."""
-    if cell.is_placeholder:
-        return False
-    # Check if any non-placeholder cell above or to the left spans to this position
-    for dr in range(1, cell.rowspan + 1):
-        for dc in range(1, cell.colspan + 1):
-            pr, pc = r - dr, c - dc
-            if pr >= 0 and pc >= 0:
-                other = grid[pr][pc]
-                if (
-                    not other.is_placeholder
-                    and pr + other.rowspan > r
-                    and pc + other.colspan > c
-                ):
-                    return False
-    return True
-
-
 def _auto_col_widths(
     cells: list[list[Cell]],
     num_rows: int,
@@ -311,7 +283,7 @@ def _auto_col_widths(
                     font_path=font_manager.font_path,
                     size=fs,
                 )
-                w, _ = meas_font.get_text_size(cell.value, cell_style.bold)
+                w, _ = meas_font.get_text_size(cell.value, cell_style.bold or "**" in cell.value)
 
             # For spanned cells, divide width across columns
             if cell.colspan > 1 and not cell.is_placeholder:
@@ -353,13 +325,16 @@ def _compute_row_heights(
                 font_path=font_manager.font_path,
                 size=fs,
             )
-            line_h = meas_font.get_line_height(cell_style.bold)
+            has_rich_bold = "**" in cell.value
+            wrap_bold = cell_style.bold or has_rich_bold
+
+            line_h = meas_font.get_line_height(wrap_bold)
 
             # Available width for this cell = total spanned width - padding
             spanned_w = sum(col_widths[c : c + cell.colspan])
             avail_w = max(1, spanned_w - padding * 2)
 
-            lines = wrap_text(cell.value, avail_w, meas_font, cell_style.bold)
+            lines = wrap_text(cell.value, avail_w, meas_font, wrap_bold)
             num_lines = max(len(lines), 1)
             cell_h = num_lines * line_h + padding * 2
 

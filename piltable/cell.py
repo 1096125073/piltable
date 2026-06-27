@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Optional
+
+from .style import CellStyle
 
 
 @dataclass
@@ -30,10 +32,6 @@ class Cell:
     grid_row: int = 0
     grid_col: int = 0
 
-    @property
-    def render_rect(self) -> tuple[int, int, int, int]:
-        return (self.render_x, self.render_y, self.render_w, self.render_h)
-
     def __repr__(self) -> str:
         return (
             f"Cell({self.value!r}, "
@@ -48,22 +46,51 @@ def parse_cell_data(raw: Any) -> Cell:
     Accepted formats:
       - Cell instance -> returned as-is
       - Plain value (str, int, float, etc.) -> Cell(value, 1, 1)
-      - Tuple (value, rowspan, colspan) -> Cell with explicit spans
+      - ``(value, CellStyle)`` -> Cell with per-cell style
+      - ``(value, rowspan, colspan)`` -> Cell with explicit spans
+      - ``(value, rowspan, colspan, CellStyle)`` -> merged cell with style
       - None -> placeholder Cell (occupied by a prior span)
     """
     if isinstance(raw, Cell):
         if not isinstance(raw.value, str):
-            raw.value = str(raw.value)
+            # Return a new Cell with string value instead of mutating the input
+            return Cell(
+                value=str(raw.value),
+                rowspan=raw.rowspan,
+                colspan=raw.colspan,
+                is_placeholder=raw.is_placeholder,
+                style=raw.style,
+                render_x=raw.render_x,
+                render_y=raw.render_y,
+                render_w=raw.render_w,
+                render_h=raw.render_h,
+                grid_row=raw.grid_row,
+                grid_col=raw.grid_col,
+            )
         return raw
     if raw is None:
         return Cell(value="", rowspan=1, colspan=1, is_placeholder=True)
 
     if isinstance(raw, (list, tuple)):
-        if len(raw) == 3:
+        if len(raw) == 2:
+            value, style = raw
+            if isinstance(style, CellStyle):
+                return Cell(value=str(value), style=style)
+        elif len(raw) == 3:
             value, rowspan, colspan = raw
             return Cell(value=str(value), rowspan=int(rowspan), colspan=int(colspan))
+        elif len(raw) == 4:
+            value, rowspan, colspan, style = raw
+            if isinstance(style, CellStyle):
+                return Cell(
+                    value=str(value),
+                    rowspan=int(rowspan),
+                    colspan=int(colspan),
+                    style=style,
+                )
         raise ValueError(
             f"Invalid span tuple {raw!r}: expected (value, rowspan, colspan)"
+            f" or (value, CellStyle) or (value, rowspan, colspan, CellStyle)"
         )
 
     return Cell(value=str(raw), rowspan=1, colspan=1)

@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
+import re
+
 from PIL import Image, ImageDraw
 
 from .font import FontManager
 from .layout import Layout, wrap_text
 from .style import CellStyle, TableStyle, _parse_color, merge_style
+
+_BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
+
+
+def _parse_bold_segments(text: str) -> list[tuple[str, bool]]:
+    """Split text into (segment, is_bold) tuples based on ``**…**`` markers."""
+    parts = _BOLD_RE.split(text)
+    return [(parts[i], i % 2 == 1) for i in range(len(parts)) if parts[i]]
 
 
 def render_table(layout: Layout) -> Image.Image:
@@ -42,15 +52,16 @@ def render_table(layout: Layout) -> Image.Image:
 
             _render_cell(draw, cell.render_x, cell.render_y, cell.render_w, cell.render_h, cell.value, cell_style, fm)
 
-    # Draw outer border (cells' right/bottom edges fall outside the image)
+    # Draw outer border on right and bottom edges only.
+    # Cell borders already cover the top and left edges; the right/bottom cell borders
+    # fall at x=total_width / y=total_height which is outside the image, so we draw
+    # them explicitly here to keep all four sides consistent.
     outer_bw = style.cell.border_width
     if outer_bw > 0:
         outer_bc = _parse_color(style.cell.border_color)
-        draw.rectangle(
-            [0, 0, layout.total_width - 1, layout.total_height - 1],
-            outline=outer_bc,
-            width=outer_bw,
-        )
+        tw, th = layout.total_width, layout.total_height
+        draw.line([tw - 1, 0, tw - 1, th - 1], fill=outer_bc, width=outer_bw)  # right
+        draw.line([0, th - 1, tw - 1, th - 1], fill=outer_bc, width=outer_bw)  # bottom
 
     return img
 
@@ -99,12 +110,15 @@ def _render_cell(
         font_path=fm.font_path,
         size=fs,
     )
-    font = cell_fm.get_font(cell_style.bold)
     color = _parse_color(cell_style.text_color)
 
-    # Wrap text
-    lines = wrap_text(text, inner_w, cell_fm, cell_style.bold)
-    line_h = cell_fm.get_line_height(cell_style.bold)
+    # Detect inline **bold** markers; when present, use conservative
+    # (bold) wrapping so bold segments never overflow.
+    has_rich_bold = not cell_style.bold and "**" in text
+    wrap_bold = cell_style.bold or has_rich_bold
+
+    lines = wrap_text(text, inner_w, cell_fm, wrap_bold)
+    line_h = cell_fm.get_line_height(wrap_bold)
     total_text_h = len(lines) * line_h
 
     # Vertical centering
@@ -112,15 +126,30 @@ def _render_cell(
 
     # Draw each line
     for line in lines:
-        line_w, _ = cell_fm.get_text_size(line, cell_style.bold)
+        if cell_style.bold or "**" not in line:
+            # Simple single-font line (fast path)
+            line_w, _ = cell_fm.get_text_size(line, cell_style.bold)
+            if cell_style.text_align == "left":
+                tx = inner_x
+            elif cell_style.text_align == "right":
+                tx = inner_x + inner_w - line_w
+            else:  # center
+                tx = inner_x + (inner_w - line_w) // 2
+            draw.text((tx, text_y), line, font=cell_fm.get_font(cell_style.bold), fill=color)
+        else:
+            # Rich line: render **bold** segments individually
+            segments = _parse_bold_segments(line)
+            total_w = sum(cell_fm.get_text_size(s, b)[0] for s, b in segments)
+            if cell_style.text_align == "left":
+                tx = inner_x
+            elif cell_style.text_align == "right":
+                tx = inner_x + inner_w - total_w
+            else:  # center
+                tx = inner_x + (inner_w - total_w) // 2
+            for seg_text, seg_bold in segments:
+                seg_font = cell_fm.get_font(seg_bold)
+                draw.text((tx, text_y), seg_text, font=seg_font, fill=color)
+                sw, _ = cell_fm.get_text_size(seg_text, seg_bold)
+                tx += sw
 
-        # Horizontal alignment
-        if cell_style.text_align == "left":
-            text_x = inner_x
-        elif cell_style.text_align == "right":
-            text_x = inner_x + inner_w - line_w
-        else:  # center
-            text_x = inner_x + (inner_w - line_w) // 2
-
-        draw.text((text_x, text_y), line, font=font, fill=color)
         text_y += line_h

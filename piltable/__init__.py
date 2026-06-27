@@ -10,7 +10,7 @@ Draws tables from 2D data with support for:
 
 Typical usage::
 
-    from pil_table import PilTable
+    from piltable import PilTable
 
     data = [
         ["Name", "Age",  "City"],

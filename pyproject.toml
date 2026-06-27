@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "piltable"
-version = "0.1.1"
+version = "0.1.2"
 description = "A PIL-based table drawing library with cell merging, Chinese font support, and full style customisation"
 readme = "README.md"
 license = { text = "MIT" }
@@ -16,4 +16,4 @@ Homepage = "https://github.com/1096125073/piltable"
 Source = "https://github.com/1096125073/piltable"
 
 [tool.setuptools.packages.find]
-include = ["pil_table*"]
+include = ["piltable*"]

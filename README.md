@@ -26,7 +26,8 @@ Python 中要将表格渲染为图片，常见的方案依赖都非常沉重：
 -   **中文原生支持** — 自动检测系统中文字体
 -   **自动换行** — 文字超出列宽时自动换行，行高自适应
 -   **样式完整** — 自定义列宽、边框、背景色、文字颜色、内边距、对齐方式
--   **粗体文字** — 自动加载粗体字体文件或模拟粗体
+-   **单元格样式** — 可单独指定任意单元格的背景、文字颜色、字号等
+-   **粗体文字** — 自动加载粗体字体文件或模拟粗体；支持 ``**行内粗体**`` 标记
 -   **表头样式** — 独立的表头行样式配置
 -   **自动列宽** — 未指定列宽时自动适应内容
 -   **链式 API** — 配置方法可链式调用，代码简洁
@@ -114,6 +115,39 @@ data = [
 ]
 ```
 
+### 4. 行内样式
+
+用 `(value, CellStyle)` 元组为单元格直接指定样式，无需额外调用：
+
+```python
+data = [
+    [("标题", CellStyle(bold=True, bg_color="blue", text_color="white")),
+     "普通列"],
+    ["Alice", 30],
+]
+```
+
+合并单元格 + 样式：`(value, rowspan, colspan, CellStyle)`：
+
+```python
+data = [
+    [("大标题", 1, 2, CellStyle(bg_color="#F0F0F0")), None],
+    ["A", "B"],
+]
+```
+
+### 5. 行内粗体
+
+在单元格文本中用 `**xxx**` 包裹需要加粗的部分，其余文字保持正常：
+
+```python
+data = [
+    ["状态", "说明"],
+    ["完成", "项目已 **全部** 通过验收"],
+    ["警告", "**注意**：磁盘空间不足"],
+]
+```
+
 ## API 参考
 
 ### `PilTable(data, style=None, col_widths=None)`
@@ -128,6 +162,7 @@ data = [
 | `.set_font(path=None, size=14, bold_path=None)` | 设置字体。`path` 为 None 时自动检测中文字体 |
 | `.set_style(**kwargs)` | 设置默认单元格样式（见 CellStyle 参数） |
 | `.set_header_row(rows=1, style=None)` | 将前 N 行设为表头，可指定独立样式 |
+| `.set_cell_style(row, col, **kwargs)` | 设置指定单元格的样式（见 CellStyle 参数） |
 | `.render()` | 渲染表格，返回 PIL `Image` 对象 |
 | `.save(path)` | 渲染并保存到文件 |
 
@@ -427,6 +462,124 @@ img.save("output_three_line.png")
 ```
 
 ![三线表](examples/output_three_line.png)
+
+---
+
+### 7. 单元格级样式
+
+PilTable 支持两种方式为单个单元格指定样式。
+
+**方式一：`set_cell_style()` 方法** — 创建表格后单独设置任意单元格：
+
+```python
+table = PilTable(data)
+table.set_cell_style(0, 0, bg_color="yellow", bold=True)
+table.set_cell_style(2, 1, text_color="red", font_size=16)
+```
+
+**方式二：行内声明** — 在数据中用 `(value, CellStyle)` 或 `(value, rowspan, colspan, CellStyle)` 元组：
+
+```python
+data = [
+    [("Name", CellStyle(bold=True, bg_color="#3498DB", text_color="white")),
+     ("Score", CellStyle(bold=True, bg_color="#3498DB", text_color="white"))],
+    ["Alice", (95, CellStyle(bg_color="#FFF9C4"))],  # 高亮分数
+]
+```
+
+#### 完整示例
+
+```python
+from piltable import PilTable, CellStyle, auto_detect_chinese_font
+
+font = auto_detect_chinese_font()
+
+# 斑马纹（交替行背景）+ 状态颜色
+data = [
+    ["#", "Project", "Status", "Priority"],
+    ["1", "Design Review", "Done", "High"],
+    ["2", "Frontend Impl.", "In Progress", "Medium"],
+    ["3", "Testing", "Pending", "Low"],
+]
+
+img = (
+    PilTable(data)
+    .set_col_widths([40, 160, 130, 100])
+    .set_font(font, size=14)
+    .set_header_row(1, style=CellStyle(bold=True, bg_color="#2C3E50", text_color="white"))
+    .set_style(border_color="#BDC3C7", padding=8, text_align="center")
+    # 斑马纹
+    .set_cell_style(1, 0, bg_color="#EBF5FB").set_cell_style(1, 1, bg_color="#EBF5FB")
+    .set_cell_style(1, 2, bg_color="#EBF5FB").set_cell_style(1, 3, bg_color="#EBF5FB")
+    .set_cell_style(3, 0, bg_color="#EBF5FB").set_cell_style(3, 1, bg_color="#EBF5FB")
+    .set_cell_style(3, 2, bg_color="#EBF5FB").set_cell_style(3, 3, bg_color="#EBF5FB")
+    # 状态文字颜色
+    .set_cell_style(1, 2, text_color="#27AE60")  # Done → 绿
+    .set_cell_style(2, 2, text_color="#2980B9")  # In Progress → 蓝
+    .set_cell_style(3, 2, text_color="#E74C3C")  # Pending → 红
+    .render()
+)
+img.save("output_cell_style_zebra.png")
+```
+
+| 斑马纹 + 状态颜色 | 行内样式声明 | 合并单元格 + 样式 |
+|:---:|:---:|:---:|
+| ![斑马纹](examples/output_cell_style_zebra.png) | ![行内样式](examples/output_cell_style_inline.png) | ![合并+样式](examples/output_cell_style_merge.png) |
+
+---
+
+### 8. 行内粗体（** ** 标记）
+
+在单元格文本中使用 `**xxx**` 包裹的文字会**自动渲染为粗体**，其余部分保持正常，类似 Markdown 的行内粗体语法。
+
+适合需要强调部分关键词的场景（如状态标记、价格、警告信息等），无需为每个词单独设置单元格样式。
+
+```python
+data = [
+    ["Item", "Description"],
+    ["Laptop", "**15-inch**, 16GB RAM, 512GB SSD"],
+    ["Mouse", "Wireless, **ergonomic** design"],
+    ["Keyboard", "Mechanical **RGB** backlit"],
+]
+```
+
+可与 `set_cell_style()` 叠加使用：
+
+```python
+PilTable(data)
+    .set_col_widths([100, 220])
+    .set_header_row(1, style=CellStyle(bold=True, bg_color="#E67E22", text_color="white"))
+    .set_cell_style(2, 1, text_color="#E67E22")   # 叠加单元格样式
+    .save("table.png")
+```
+
+#### 完整示例
+
+```python
+from piltable import PilTable, CellStyle, auto_detect_chinese_font
+
+font = auto_detect_chinese_font()
+
+# 基础行内粗体：各种位置的 **bold**
+data = [
+    ["Format", "Example"],
+    ["Bold at start", "**Important** notice"],
+    ["Bold in middle", "This is **very** urgent"],
+    ["Bold at end", "Read the **docs**"],
+    ["Multiple bold", "**Error**: **disk** full"],
+]
+
+PilTable(data) \
+    .set_col_widths([140, 260]) \
+    .set_font(font, size=14) \
+    .set_header_row(1, style=CellStyle(bold=True, bg_color="#2C3E50", text_color="white")) \
+    .set_style(padding=8, text_align="left") \
+    .save("output_rich_basic.png")
+```
+
+| 基础行内粗体 | 粗体 + 单元格样式叠加 | 中文行内粗体 |
+|:---:|:---:|:---:|
+| ![基础行内粗体](examples/output_rich_basic.png) | ![粗体+样式](examples/output_rich_styled.png) | ![中文行内粗体](examples/output_rich_chinese.png) |
 
 ---
 
