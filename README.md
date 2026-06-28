@@ -248,6 +248,17 @@ PilTable(data) \
 
 布局引擎自动计算行高，无需手动指定。
 
+也可以通过 `line_spacing` 控制多行文字之间的行间距：
+
+```python
+table.set_cell_style(1, 0, line_spacing=8)   # 宽松行距
+table.set_style(line_spacing=4)                # 全局行距
+```
+
+对比效果：
+
+![行间距](examples/output_line_spacing.png)
+
 ---
 
 ### 7️⃣ 嵌入图片
@@ -355,6 +366,7 @@ draw.line([(0, bot), (W, bot)], fill="black", width=2)   # 底线（粗）
 | `bg_color` | `None` | 背景色，`None` 为透明 |
 | `text_align` | `"center"` | `"left"` / `"center"` / `"right"` |
 | `padding` | `6` | 内边距（像素） |
+| `line_spacing` | `0` | 多行文字行间距（像素） |
 | `border_width` | `1` | 边框宽度，`0` 为无边框 |
 | `border_color` | `"black"` | 边框颜色 |
 

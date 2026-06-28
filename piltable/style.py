@@ -39,6 +39,7 @@ class CellStyle:
     bg_color: Optional[ColorType] = None
     text_align: str = "center"  # left | center | right
     padding: int = 6
+    line_spacing: int = 0  # extra pixels between lines of multi-line text
     border_width: int = 1
     border_color: ColorType = "black"
 
@@ -90,6 +91,7 @@ def merge_style(
             "bg_color",
             "text_align",
             "padding",
+            "line_spacing",
             "border_width",
             "border_color",
         ):

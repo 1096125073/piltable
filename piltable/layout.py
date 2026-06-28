@@ -346,7 +346,7 @@ def _compute_row_heights(
 
                 lines = wrap_text(cell.value, avail_w, meas_font, wrap_bold)
                 num_lines = max(len(lines), 1)
-                cell_h = num_lines * line_h + padding * 2
+                cell_h = num_lines * line_h + (num_lines - 1) * cell_style.line_spacing + padding * 2
 
             # Distribute height across spanned rows
             if cell.rowspan > 1:

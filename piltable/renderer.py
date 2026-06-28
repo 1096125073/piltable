@@ -137,7 +137,8 @@ def _render_cell(
 
     lines = wrap_text(text, inner_w, cell_fm, wrap_bold)
     line_h = cell_fm.get_line_height(wrap_bold)
-    total_text_h = len(lines) * line_h
+    num_lines = len(lines)
+    total_text_h = num_lines * line_h + (num_lines - 1) * cell_style.line_spacing
 
     # Vertical centering
     text_y = inner_y + (inner_h - total_text_h) // 2
@@ -170,4 +171,4 @@ def _render_cell(
                 sw, _ = cell_fm.get_text_size(seg_text, seg_bold)
                 tx += sw
 
-        text_y += line_h
+        text_y += line_h + cell_style.line_spacing
