@@ -50,7 +50,7 @@ def render_table(layout: Layout) -> Image.Image:
                 style.cell, cell.style, r < style.header_rows, style.header
             )
 
-            _render_cell(draw, cell.render_x, cell.render_y, cell.render_w, cell.render_h, cell.value, cell_style, fm)
+            _render_cell(draw, img, cell.render_x, cell.render_y, cell.render_w, cell.render_h, cell.value, cell_style, fm, image=cell.image)
 
     # Draw outer border on right and bottom edges only.
     # Cell borders already cover the top and left edges; the right/bottom cell borders
@@ -68,6 +68,7 @@ def render_table(layout: Layout) -> Image.Image:
 
 def _render_cell(
     draw: ImageDraw.ImageDraw,
+    canvas: Image.Image,
     x: int,
     y: int,
     w: int,
@@ -75,6 +76,7 @@ def _render_cell(
     text: str,
     cell_style: CellStyle,
     fm: FontManager,
+    image: Image.Image | None = None,
 ) -> None:
     """Render a single cell: background, border, and text."""
 
@@ -97,14 +99,30 @@ def _render_cell(
         for x1, y1, x2, y2 in coords:
             draw.line([x1, y1, x2, y2], fill=bc, width=bw)
 
-    # --- Text ---
+    # --- Content area (shared by image and text) ---
     pad = cell_style.padding
     inner_x = x + pad
     inner_y = y + pad
     inner_w = max(1, w - pad * 2)
     inner_h = max(1, h - pad * 2)
 
-    # Get per-cell font
+    # --- Image (takes priority over text) ---
+    if image is not None:
+        img_w, img_h = image.size
+        # Horizontal alignment (reuse text_align)
+        if cell_style.text_align == "left":
+            px = inner_x
+        elif cell_style.text_align == "right":
+            px = inner_x + inner_w - img_w
+        else:  # center
+            px = inner_x + (inner_w - img_w) // 2
+        # Vertical centering
+        py = inner_y + (inner_h - img_h) // 2
+        # Paste with alpha mask if RGBA
+        canvas.paste(image, (px, py), image if image.mode == "RGBA" else None)
+        return
+
+    # --- Text ---
     fs = cell_style.font_size or fm.size
     cell_fm = FontManager(
         font_path=fm.font_path,

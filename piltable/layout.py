@@ -277,13 +277,19 @@ def _auto_col_widths(
                 content_width = 0
             else:
                 cell_style = merge_style(style.cell, cell.style, r < style.header_rows, style.header)
-                fs = cell_style.font_size or font_manager.size
-                # Font for text measurement
-                meas_font = FontManager(
-                    font_path=font_manager.font_path,
-                    size=fs,
-                )
-                w, _ = meas_font.get_text_size(cell.value, cell_style.bold or "**" in cell.value)
+                if cell.image is not None:
+                    w = cell.image.width
+                else:
+                    fs = cell_style.font_size or font_manager.size
+                    # Font for text measurement
+                    meas_font = FontManager(
+                        font_path=font_manager.font_path,
+                        size=fs,
+                    )
+                    w, _ = meas_font.get_text_size(
+                        cell.value,
+                        cell_style.bold or ("**" in cell.value),
+                    )
 
             # For spanned cells, divide width across columns
             if cell.colspan > 1 and not cell.is_placeholder:
@@ -320,23 +326,27 @@ def _compute_row_heights(
                 continue
 
             cell_style = merge_style(style.cell, cell.style, r < style.header_rows, style.header)
-            fs = cell_style.font_size or font_manager.size
-            meas_font = FontManager(
-                font_path=font_manager.font_path,
-                size=fs,
-            )
-            has_rich_bold = "**" in cell.value
-            wrap_bold = cell_style.bold or has_rich_bold
 
-            line_h = meas_font.get_line_height(wrap_bold)
+            if cell.image is not None:
+                cell_h = cell.image.height + padding * 2
+            else:
+                fs = cell_style.font_size or font_manager.size
+                meas_font = FontManager(
+                    font_path=font_manager.font_path,
+                    size=fs,
+                )
+                has_rich_bold = "**" in cell.value
+                wrap_bold = cell_style.bold or has_rich_bold
 
-            # Available width for this cell = total spanned width - padding
-            spanned_w = sum(col_widths[c : c + cell.colspan])
-            avail_w = max(1, spanned_w - padding * 2)
+                line_h = meas_font.get_line_height(wrap_bold)
 
-            lines = wrap_text(cell.value, avail_w, meas_font, wrap_bold)
-            num_lines = max(len(lines), 1)
-            cell_h = num_lines * line_h + padding * 2
+                # Available width for this cell = total spanned width - padding
+                spanned_w = sum(col_widths[c : c + cell.colspan])
+                avail_w = max(1, spanned_w - padding * 2)
+
+                lines = wrap_text(cell.value, avail_w, meas_font, wrap_bold)
+                num_lines = max(len(lines), 1)
+                cell_h = num_lines * line_h + padding * 2
 
             # Distribute height across spanned rows
             if cell.rowspan > 1:

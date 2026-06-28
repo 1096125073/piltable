@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import platform
 from dataclasses import dataclass, field
 from typing import Optional
 
 from PIL import ImageFont
+
+logger = logging.getLogger(__name__)
 
 
 # Known Chinese font file names (searched in order of preference)
@@ -31,6 +34,32 @@ _CHINESE_FONTS: list[str] = [
     "wqy-zenhei.ttc",   # WenQuanYi
     "wqy-microhei.ttc",
 ]
+
+
+class ChineseFont:
+    """Common Chinese font family names for use with ``auto_detect_chinese_font()``.
+
+    Usage::
+
+        from piltable import auto_detect_chinese_font, ChineseFont
+
+        font = auto_detect_chinese_font(prefer=ChineseFont.MICROSOFT_YA_HEI)
+    """
+
+    # Windows
+    SIM_HEI = "simhei.ttf"                     # 黑体
+    MICROSOFT_YA_HEI = "msyh.ttc"              # 微软雅黑
+    SIM_SUN = "simsun.ttc"                     # 宋体 (宋体)
+    FANG_SONG = "simfang.ttf"                  # 仿宋
+    KAI_SHU = "simkai.ttf"                     # 楷体
+    LI_SHU = "SIMLI.TTF"                       # 隶书
+    # macOS
+    PING_FANG = "PingFang.ttc"                 # 苹方
+    # Linux / cross-platform
+    NOTO_SANS_CJK = "NotoSansCJK-Regular.ttc"  # Noto Sans CJK
+    NOTO_SERIF_CJK = "NotoSerifCJK-Regular.ttc"  # Noto Serif CJK
+    WQY_ZEN_HEI = "wqy-zenhei.ttc"             # 文泉驿正黑
+    WQY_MICRO_HEI = "wqy-microhei.ttc"         # 文泉驿微米黑
 
 
 def _get_font_search_dirs() -> list[str]:
@@ -64,12 +93,54 @@ def _get_font_search_dirs() -> list[str]:
     return dirs
 
 
-def auto_detect_chinese_font() -> Optional[str]:
+def auto_detect_chinese_font(prefer: Optional[str] = None) -> Optional[str]:
     """Search for a Chinese-capable font on the system.
 
-    Returns the first matching font file path, or *None* if none found.
+    Args:
+        prefer: Optional font filename or path to prefer.
+                If the preferred font is found, it is returned immediately.
+                Otherwise, falls back to the standard search across all font
+                directories. Use :class:`ChineseFont` constants for common names.
+
+    Returns:
+        The first matching font file path, or *None* if none found.
+
+    Examples::
+
+        >>> auto_detect_chinese_font()
+        'C:\\\\Windows\\\\Fonts\\\\simhei.ttf'
+
+        >>> auto_detect_chinese_font(prefer=ChineseFont.MICROSOFT_YA_HEI)
+        'C:\\\\Windows\\\\Fonts\\\\msyh.ttc'
     """
     search_dirs = _get_font_search_dirs()
+
+    # --- Try user preference first ---
+    if prefer is not None:
+        # If it is an absolute path and exists, return it directly
+        if os.path.isabs(prefer) and os.path.isfile(prefer):
+            return prefer
+        # Search for the preferred font filename in all font directories
+        for _dir in search_dirs:
+            if not os.path.isdir(_dir):
+                continue
+            try:
+                entries = os.listdir(_dir)
+            except PermissionError:
+                continue
+            entries_lower = {e.lower(): e for e in entries}
+            if prefer.lower() in entries_lower:
+                path = os.path.join(_dir, entries_lower[prefer.lower()])
+                if os.path.isfile(path):
+                    return path
+        # Preferred font not found — log a warning and fall through
+        logger.warning(
+            "Preferred font '%s' not found on this system. "
+            "Falling back to automatic font detection.",
+            prefer,
+        )
+
+    # --- Standard search ---
     for _dir in search_dirs:
         if not os.path.isdir(_dir):
             continue

@@ -7,7 +7,7 @@ from typing import Optional, Union
 from PIL import Image
 
 from .cell import Cell, parse_cell_data
-from .font import FontManager
+from .font import FontManager, auto_detect_chinese_font
 from .layout import Layout, compute_layout
 from .renderer import render_table
 from .style import CellStyle, ColorType, TableStyle
@@ -74,6 +74,7 @@ class PilTable:
         path: Optional[str] = None,
         size: int = 14,
         bold_path: Optional[str] = None,
+        prefer: Optional[str] = None,
     ) -> "PilTable":
         """Configure the font used for table text.
 
@@ -82,7 +83,13 @@ class PilTable:
             size: Font size in points (default 14).
             bold_path: Optional path to the bold variant. If ``None``,
                       auto-resolve from the regular font.
+            prefer: Preferred font filename (e.g. ``"msyh.ttc"`` or a
+                    :class:`ChineseFont` constant). If not found on the
+                    system, falls back to auto-detection.
+                    Ignored when *path* is provided directly.
         """
+        if prefer is not None:
+            path = auto_detect_chinese_font(prefer=prefer)
         self._font_manager.font_path = path or self._font_manager.font_path
         self._font_manager.size = size
         if bold_path is not None:

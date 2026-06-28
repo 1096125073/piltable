@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from PIL import Image
+
 from .style import CellStyle
 
 
@@ -17,6 +19,7 @@ class Cell:
     """
 
     value: str
+    image: Optional["Image.Image"] = None
     rowspan: int = 1
     colspan: int = 1
     is_placeholder: bool = False
@@ -45,6 +48,7 @@ def parse_cell_data(raw: Any) -> Cell:
 
     Accepted formats:
       - Cell instance -> returned as-is
+      - ``PIL.Image.Image`` -> Cell with embedded image
       - Plain value (str, int, float, etc.) -> Cell(value, 1, 1)
       - ``(value, CellStyle)`` -> Cell with per-cell style
       - ``(value, rowspan, colspan)`` -> Cell with explicit spans
@@ -60,6 +64,7 @@ def parse_cell_data(raw: Any) -> Cell:
                 colspan=raw.colspan,
                 is_placeholder=raw.is_placeholder,
                 style=raw.style,
+                image=raw.image,
                 render_x=raw.render_x,
                 render_y=raw.render_y,
                 render_w=raw.render_w,
@@ -68,6 +73,8 @@ def parse_cell_data(raw: Any) -> Cell:
                 grid_col=raw.grid_col,
             )
         return raw
+    if isinstance(raw, Image.Image):
+        return Cell(value="", image=raw)
     if raw is None:
         return Cell(value="", rowspan=1, colspan=1, is_placeholder=True)
 
