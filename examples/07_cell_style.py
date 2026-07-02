@@ -5,10 +5,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from piltable import PilTable, CellStyle, Cell, auto_detect_chinese_font
-
-font = auto_detect_chinese_font()
-print(f"Using font: {font}")
+from piltable import PilTable, CellStyle, Cell
 
 
 # ── 表格 A：利用 set_cell_style 实现斑马纹（交替行背景） ─────────
@@ -23,7 +20,7 @@ data_a = [
 img_a = (
     PilTable(data_a)
     .set_col_widths([40, 160, 130, 100])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(1, style=CellStyle(bold=True, bg_color="#2C3E50", text_color="white"))
     .set_style(border_color="#BDC3C7", padding=8, text_align="center")
     # 数据行斑马纹
@@ -68,7 +65,7 @@ data_b = [
 img_b = (
     PilTable(data_b)
     .set_col_widths([120, 80, 100])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_style(border_color="#BDC3C7", padding=8, text_align="center")
     .set_cell_style(0, 0, text_align="left")  # 还可以链式叠加
     .render()
@@ -96,7 +93,7 @@ data_c = [
 img_c = (
     PilTable(data_c)
     .set_col_widths([100, 130, 110, 80])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(2, style=CellStyle(bold=True, bg_color="#D5B8E8"))
     .set_style(border_color="#8E44AD", padding=8, text_align="center")
     .render()

@@ -5,10 +5,7 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-from piltable import PilTable, CellStyle, auto_detect_chinese_font
-
-font = auto_detect_chinese_font()
-print(f"Using font: {font}")
+from piltable import PilTable, CellStyle
 
 # -- Table A: Dark header --
 header_dark = CellStyle(
@@ -28,7 +25,7 @@ data_a = [
 img_a = (
     PilTable(data_a)
     .set_col_widths([100, 160, 100, 120])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(1, style=header_dark)
     .set_style(border_color="#BDC3C7", border_width=1, padding=8)
     .render()
@@ -45,7 +42,7 @@ data_b = [
 img_b = (
     PilTable(data_b)
     .set_col_widths([120, 260, 100])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(1, style=CellStyle(bold=True, bg_color="#EEEEEE"))
     .set_style(border_width=0, padding=10, text_align="left")
     .render()
@@ -65,7 +62,7 @@ data_c = [
 img_c = (
     PilTable(data_c)
     .set_col_widths([40, 120, 120, 100])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(
         1, style=CellStyle(bold=True, bg_color="#4CAF50", text_color="white")
     )

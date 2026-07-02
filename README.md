@@ -10,7 +10,7 @@
 | **PilTable** | **仅 Pillow** |
 
 无需浏览器、无需排版引擎、无需系统级工具。同时还支持：
-- **中文自动检测** — 零配置支持中文显示
+- **中文显示** — 放入字体文件即可
 - **行内粗体** — `**xxx**` 语法，一个单元格内混合加粗
 - **PIL 图片嵌入** — 单元格直接放图表、图标
 
@@ -47,7 +47,7 @@ PilTable(data) \
 
 ![基础表格](examples/output_basic.png)
 
-> `.set_font()` 不传路径时会自动检测系统中的中文字体，开箱即用。
+> `.set_font()` 不传路径时，自动加载 `piltable/fonts/` 目录下的字体。
 
 ---
 
@@ -188,41 +188,51 @@ PilTable(data) \
 
 ### 5️⃣ 中文字体
 
-PilTable **零配置支持中文**——调用 `set_font()` 而不传路径会自动检测系统字体：
+PilTable 不自带字体文件。在 `piltable/fonts/` 目录放入 `.ttf` / `.ttc` / `.otf` 字体文件后，调用 `set_font()` 即可自动加载：
 
-```python
-PilTable(data).set_font(size=14)  # 自动检测，开箱即用
+```
+piltable/
+├── fonts/
+│   ├── NotoSerifCJK-Regular.ttc    # ← Regular 字体
+│   └── NotoSerifCJK-Bold.ttc       # ← Bold 变体（可选，放一起自动识别）
+└── font.py
 ```
 
-如果希望指定特定字体，使用 `ChineseFont` 常量类：
-
 ```python
-from piltable import auto_detect_chinese_font, ChineseFont
-
-# 优先查找微软雅黑，找不到则回退自动检测
-font = auto_detect_chinese_font(prefer=ChineseFont.MICROSOFT_YA_HEI)
+PilTable(data).set_font(size=14)      # 自动使用 fonts/ 目录下的字体
 ```
 
-也可以通过链式 API 直接指定：
+如果目录下有多个字体，可以用 `prefer` 按文件名指定：
 
 ```python
-PilTable(data).set_font(prefer=ChineseFont.SIM_SUN, size=14).save("table.png")
+PilTable(data).set_font(prefer=FontPreset.NOTO_SERIF_CJK.value, size=14)
 ```
 
-支持的常量：
+或直接传绝对路径：
 
-| 常量 | 对应字体 |
-|------|---------|
-| `ChineseFont.SIM_HEI` | 黑体（Windows） |
-| `ChineseFont.MICROSOFT_YA_HEI` | 微软雅黑（Windows） |
-| `ChineseFont.SIM_SUN` | 宋体（Windows） |
-| `ChineseFont.FANG_SONG` | 仿宋（Windows） |
-| `ChineseFont.KAI_SHU` | 楷体（Windows） |
-| `ChineseFont.PING_FANG` | 苹方（macOS） |
-| `ChineseFont.NOTO_SANS_CJK` | Noto Sans CJK（跨平台） |
-| `ChineseFont.WQY_ZEN_HEI` | 文泉驿正黑（Linux） |
+```python
+PilTable(data).set_font(path="/usr/share/fonts/.../font.ttf", size=14)
+```
 
-> **找不到字体？** 如果指定字体不存在，会输出 `WARNING` 日志并自动回退到全量搜索——不会静默失败也不会抛出异常。
+#### ChineseFont 常量
+
+| 常量 | 文件名 | 说明 |
+|------|--------|------|
+| `NOTO_SERIF_CJK` | `NotoSerifCJK-Regular.ttc` | Noto Serif CJK SC — 宋体风格 |
+
+#### Linux 快速开始
+
+```bash
+# 安装 Noto CJK 字体
+sudo apt install fonts-noto-cjk
+
+# 复制宋体风格字体到项目
+cp /usr/share/fonts/truetype/noto/NotoSerifCJK-Regular.ttc \
+   /usr/share/fonts/truetype/noto/NotoSerifCJK-Bold.ttc \
+   path/to/your/piltable/fonts/
+```
+
+> **找不到字体？** 如果 `fonts/` 目录为空，回退到 PIL 默认字体（仅能渲染 ASCII 字符）。不会有任何报错。放入字体文件后无需修改代码即可使用。
 
 ---
 
@@ -349,7 +359,7 @@ draw.line([(0, bot), (W, bot)], fill="black", width=2)   # 底线（粗）
 | 方法 | 说明 |
 |------|------|
 | `.set_col_widths(widths)` | 设置列宽（像素），数量需匹配列数 |
-| `.set_font(path, size, bold_path, prefer)` | 设置字体。`path=None` 自动检测；`prefer` 指定首选字体名 |
+| `.set_font(path, size, bold_path, prefer)` | 设置字体。`path=None` 使用 `fonts/` 目录字体；`prefer` 按文件名指定 |
 | `.set_style(**kwargs)` | 设置默认单元格样式 |
 | `.set_header_row(rows, style)` | 将前 N 行设为表头，指定独立样式 |
 | `.set_cell_style(row, col, **kwargs)` | 设置指定单元格的样式 |
@@ -391,11 +401,11 @@ draw.line([(0, bot), (W, bot)], fill="black", width=2)   # 底线（粗）
 
 ### 辅助函数
 
-`auto_detect_chinese_font(prefer=None)` — 自动检测系统中文字体，返回路径或 `None`。
-- 指定 `prefer` 可优先查找某字体（如 `prefer=ChineseFont.MICROSOFT_YA_HEI`）
-- 找不到时输出 `WARNING` 日志并回退全量搜索
+`detect_font(prefer=None)` — 从 `piltable/fonts/` 目录解析字体，默认使用 `NOTO_SERIF_CJK`，返回 `(regular_path, bold_path)` 元组。指定 `prefer` 传入 `ChineseFont` 实例按文件名精确匹配；文件缺失时抛出 `FileNotFoundError`。
 
-`ChineseFont` — 常用中文字体常量类，包含 `SIM_HEI`、`MICROSOFT_YA_HEI`、`SIM_SUN`、`PING_FANG` 等。
+`ChineseFont` — 字体数据类，包含 `regular_filename` 和 `bold_filename` 字段。
+
+`FontPreset` — 预设字体枚举，如 `FontPreset.NOTO_SERIF_CJK.value` 获取 `ChineseFont` 实例。
 
 `compute_layout(data, col_widths, font_manager, style)` — 计算表格布局，返回 `Layout` 对象。
 

@@ -17,3 +17,6 @@ Source = "https://github.com/1096125073/piltable"
 
 [tool.setuptools.packages.find]
 include = ["piltable*"]
+
+[tool.setuptools.package-data]
+piltable = ["fonts/*"]

@@ -6,10 +6,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from PIL import Image, ImageDraw
-from piltable import PilTable, Cell, CellStyle, auto_detect_chinese_font
-
-font = auto_detect_chinese_font()
-print(f"Using font: {font}")
+from piltable import PilTable, Cell, CellStyle
 
 
 def _make_chart(w: int, h: int, colors: list[str], label: str) -> Image.Image:
@@ -48,7 +45,7 @@ data_a = [
 img_a = (
     PilTable(data_a)
     .set_col_widths([140, 120, 100])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(1, style=CellStyle(bold=True, bg_color="#2C3E50", text_color="white", text_align="center"))
     .set_style(border_color="#BDC3C7", padding=8, text_align="center")
     .render()
@@ -73,7 +70,7 @@ data_b = [
 img_b = (
     PilTable(data_b)
     .set_col_widths([180, 180, 180])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(1, style=CellStyle(bold=True, bg_color="#8E44AD", text_color="white"))
     .set_style(border_color="#D2B4DE", padding=8, text_align="center")
     .set_cell_style(1, 0, text_align="left")
@@ -100,7 +97,7 @@ data_c = [
 img_c = (
     PilTable(data_c)
     .set_col_widths([160, 120, 60])
-    .set_font(font, size=14)
+    .set_font(size=14)
     .set_header_row(1, style=CellStyle(bold=True, bg_color="#E67E22", text_color="white", text_align="center"))
     .set_style(border_color="#D35400", padding=8, text_align="left")
     .set_cell_style(1, 1, bold=True, text_color="#E67E22")

@@ -15,12 +15,10 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from PIL import Image, ImageDraw
-from piltable import Cell, CellStyle, FontManager, auto_detect_chinese_font
+from piltable import Cell, CellStyle, FontManager
 from piltable import TableStyle, compute_layout, render_table
 
-font = auto_detect_chinese_font()
-print(f"Using font: {font}")
-fm = FontManager(font_path=font, size=13)
+fm = FontManager(size=13)
 
 # 三线表：只有三条横线（顶线、表头线、底线），无竖线
 header_style = CellStyle(bold=True, border_width=0, padding=6, text_align="center")
